@@ -1,0 +1,37 @@
+# pota-highlight configuration.
+# Installed to ~/.config/pota-highlight/config.toml; every setting is optional
+# and the values shown are the defaults unless noted.
+
+[wsjtx]
+# Where WSJT-X sends its UDP packets (Settings > Reporting > UDP Server).
+# A multicast address lets JTAlert, GridTracker etc. listen at the same time.
+address = "224.0.0.1"
+port = 2237
+# Local interface address for joining the multicast group (0.0.0.0 = default route).
+interface = "0.0.0.0"
+
+[spots]
+url = "https://api.pota.app/spot/activator/"
+poll_interval = 90        # seconds
+request_timeout = 20      # seconds
+# If non-empty, only spots in these modes are used.
+include_modes = []
+# Spots in these modes are ignored.
+exclude_modes = ["SSB", "CW", "FM"]
+# Ignore spots whose comment says QRT.
+skip_qrt = true
+# Only highlight an activator when WSJT-X is on the band they were spotted on.
+match_band = true
+# Always highlighted (red). Default is ["POTA"], which catches "CQ POTA ...".
+extra_calls = ["POTA", "W2SUZ"]
+
+[parks]
+# JSON list of park references already hunted, e.g. ["US-0001", "CA-0109"].
+# Reloaded automatically whenever the file changes.
+hunted_file = "~/tmp/myHuntedParks.json"
+
+[colors]
+spotted_background = "#FF0000"
+spotted_foreground = "#FFFFFF"
+needed_background = "#0000FF"
+needed_foreground = "#FFFFFF"

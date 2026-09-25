@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pota-highlight"
+dynamic = ["version"]
+description = "Highlight POTA activators in WSJT-X"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Karl Heinz Kremer" }]
+dependencies = []
+
+[project.scripts]
+pota-highlight = "pota_highlight.cli:main"
+
+[tool.setuptools.dynamic]
+version = { attr = "pota_highlight.__version__" }
+
+[tool.setuptools.package-data]
+"pota_highlight.wsjtx" = ["LICENSE"]

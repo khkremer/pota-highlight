@@ -1,0 +1,23 @@
+# Rendered by deploy/install.sh -- edit the template, not the installed copy.
+[Unit]
+Description=POTA activator highlighter for WSJT-X
+Wants=network-online.target
+After=network-online.target
+# never give up restarting
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=@USER@
+ExecStart=@EXEC@ --config @CONFIG@
+Restart=always
+RestartSec=15
+# exit code 2 = bad config; restarting will not help
+RestartPreventExitStatus=2
+Environment=PYTHONUNBUFFERED=1
+NoNewPrivileges=yes
+ProtectSystem=full
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target
