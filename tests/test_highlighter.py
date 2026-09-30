@@ -5,6 +5,7 @@ import socket
 import struct
 import tempfile
 import threading
+import types
 import unittest
 from pathlib import Path
 
@@ -64,6 +65,14 @@ def decode_packet(message):
     return bytes(w.packet)
 
 
+def logged_adif_packet(adif_text):
+    w = PacketWriter()
+    w.write_QInt32(12)
+    w.write_QString(WSJTX_ID)
+    w.write_QString(adif_text)
+    return bytes(w.packet)
+
+
 def parse_reply(data):
     reader = PacketReader(data)
     kind = reader.QInt32()
@@ -92,7 +101,9 @@ class HighlighterTest(unittest.TestCase):
             "K2B": Spot("K2B", "US-0002", frozenset({"20m"})),   # needed -> blue
             "K3C": Spot("K3C", "US-0003", frozenset({"40m"})),   # other band
         })
-        self.highlighter = Highlighter(config, self.board, HuntedParks(parks_file))
+        self.logged = []
+        self.highlighter = Highlighter(config, self.board, HuntedParks(parks_file),
+                                       types.SimpleNamespace(log_adif=self.logged.append))
         self.stop = threading.Event()
 
         # grab a free port, then let the highlighter bind it
@@ -163,6 +174,12 @@ class HighlighterTest(unittest.TestCase):
         self.stop.set()
         self.thread.join(5)
         self.assertEqual(self.receive_all(), [(13, WSJTX_ID, "POTA", None, None)])
+
+    def test_logged_qso_goes_to_the_qso_logger(self):
+        adif = "<EOH><call:3>K1A <mode:3>FT8 <EOR>"
+        self.send(logged_adif_packet(adif))
+        self.assertEqual(self.receive_all(), [])   # nothing goes back to WSJT-X
+        self.assertEqual(self.logged, [adif])
 
 
 if __name__ == "__main__":

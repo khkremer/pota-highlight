@@ -38,6 +38,10 @@ class Config:
     needed_background: RGB = (0, 0, 255)
     needed_foreground: RGB = (255, 255, 255)
 
+    logger_address: str | None = None     # None = do not send QSOs anywhere
+    logger_port: int = 5555
+    logger_grace: float = 30 * 60         # seconds a spot counts after it went away
+
 
 def _ip(raw):
     if not isinstance(raw, str):
@@ -102,6 +106,9 @@ _KEYS = {
     ("colors", "spotted_foreground"): ("spotted_foreground", _color),
     ("colors", "needed_background"): ("needed_background", _color),
     ("colors", "needed_foreground"): ("needed_foreground", _color),
+    ("logger", "address"): ("logger_address", _ip),
+    ("logger", "port"): ("logger_port", _port),
+    ("logger", "grace"): ("logger_grace", _positive),
 }
 
 

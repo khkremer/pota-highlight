@@ -2,6 +2,7 @@
 # Local changes:
 #   - heartbeat version/revision are QStrings on the wire (NetworkMessage.hpp), not ints
 #   - midnight_utc() uses a timezone-aware clock (datetime.utcnow() is deprecated)
+#   - LoggedADIFPacket parses its ADIF text and is known to the packet factory
 
 import struct
 import datetime
@@ -355,6 +356,14 @@ class LoggedADIFPacket(GenericWSJTXPacket):
     def __init__(self, addr_port, magic, schema, pkt_type, id, pkt):
         GenericWSJTXPacket.__init__(self, addr_port, magic, schema, pkt_type, id, pkt)
         # handle packet-specific stuff.
+        ps = PacketReader(pkt)
+        the_type = ps.QInt32()
+        self.wsjtx_id = ps.QString()
+        self.adif_text = ps.QString() or ""
+
+    def __repr__(self):
+        return 'LoggedADIFPacket: from {}:{}\n\twsjtx id:{}\tadif:{}'.format(
+            self.addr_port[0], self.addr_port[1], self.wsjtx_id, self.adif_text)
 
     @classmethod
     def Builder(cls, to_wsjtx_id='WSJT-X', adif_text=""):
@@ -398,7 +407,8 @@ class WSJTXPacketClassFactory(GenericWSJTXPacket):
         ReplayPacket.TYPE_VALUE:    ReplayPacket,
         HaltTxPacket.TYPE_VALUE:    HaltTxPacket,
         FreeTextPacket.TYPE_VALUE:  FreeTextPacket,
-        WSPRDecodePacket.TYPE_VALUE: WSPRDecodePacket
+        WSPRDecodePacket.TYPE_VALUE: WSPRDecodePacket,
+        LoggedADIFPacket.TYPE_VALUE: LoggedADIFPacket,
     }
     def __init__(self, addr_port, magic, schema, pkt_type, id, pkt):
         self.addr_port = addr_port

@@ -11,6 +11,9 @@ It polls the POTA activator spot feed every 90 s and listens for WSJT-X
 decodes over UDP. When an activator goes QRT, or WSJT-X changes band,
 the highlight is removed again.
 
+Optionally, when you log a QSO with a spotted activator, it sends the QSO to
+your logger with the park added (see [Logging POTA QSOs](#logging-pota-qsos)).
+
 Started as `samples/hightlight_pota.py` in a fork of
 [py-wsjtx](https://github.com/bmo/py-wsjtx). The pieces of that library it
 needs are vendored in `src/pota_highlight/wsjtx/` (MIT license).
@@ -56,6 +59,31 @@ idle process. A bad config (exit code 2) is not retried; fix it and restart.
 `~/tmp/myHuntedParks.json` is a JSON list of park references already worked,
 as written by `POTA_UploadHuntedParks.py`. It is reloaded automatically when it
 changes; no restart needed. Without it, everything is highlighted red.
+
+### Logging POTA QSOs
+
+With `[logger] address` set, every QSO WSJT-X logs with a spotted activator is
+sent to that logger in N1MM's UDP format (RUMlogNG reads it; so do several
+others), with the park added: `SIG=POTA`, `SIG_INFO` and `QTH` set to the
+park, `STATE` from the park's location, and `[POTA US-0001 US-ME Park name]`
+in front of the comment. This is the same convention pota-connector uses.
+Everything WSJT-X put in the record (grid, reports, FT4 submode, ...) is kept.
+
+- It works whether WSJT-X logs automatically or you confirm the Log QSO dialog.
+  WSJT-X's own log file is not changed.
+- QSOs with anyone else are not sent. Import the WSJT-X log as before; RUMlogNG
+  skips the POTA QSOs it already has, so the copy with the park stays.
+- A spot still counts for `grace` seconds (default 30 min) after it left the
+  feed, since activators often post QRT right after the last QSO.
+- A two-fer (one spot per park in the feed) is logged as one QSO per park.
+- Only the spots left after the mode filters are used, so an activator whose
+  only spot is on an excluded mode (CW, SSB by default) is not recognized.
+- UDP has no acknowledgement. Each send is logged (`journalctl -u pota-highlight`),
+  but if the logger is not running the QSO is simply lost; the WSJT-X import
+  still brings it in, without the park.
+
+`tools/rumlog_test.py` sends one test QSO, to check that the logger accepts
+contacts from this machine: `python3 tools/rumlog_test.py --host 10.0.1.4`.
 
 ## Command line
 

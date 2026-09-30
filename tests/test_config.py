@@ -24,6 +24,8 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.extra_calls, frozenset({"POTA", "W2SUZ"}))
         self.assertEqual(config.spotted_background, (255, 0, 0))
         self.assertEqual(config.hunted_parks_file, Path.home() / "tmp" / "myHuntedParks.json")
+        self.assertIsNone(config.logger_address)
+        self.assertEqual(config.logger_port, 5555)
 
     def test_overrides(self):
         config = self.load('[wsjtx]\naddress = "127.0.0.1"\nport = 2238\n'
@@ -35,11 +37,17 @@ class ConfigTest(unittest.TestCase):
         self.assertEqual(config.needed_background, (0, 255, 128))
         self.assertEqual(config.poll_interval, Config.poll_interval)
 
+    def test_logger(self):
+        config = self.load('[logger]\naddress = "10.0.1.4"\nport = 5556\ngrace = 600\n')
+        self.assertEqual((config.logger_address, config.logger_port, config.logger_grace),
+                         ("10.0.1.4", 5556, 600.0))
+
     def test_errors(self):
         for text in ('[wsjtx]\nprot = 1\n',
                      '[wsjtx]\nport = "2237"\n',
                      '[wsjtx]\naddress = "localhost"\n',
                      '[spots]\npoll_interval = 0\n',
+                     '[logger]\naddress = "rumlog.local"\n',
                      '[colors]\nneeded_background = "blue"\n',
                      'port = 1\n',
                      '[wsjtx\n'):

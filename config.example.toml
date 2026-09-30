@@ -35,3 +35,13 @@ spotted_background = "#FF0000"
 spotted_foreground = "#FFFFFF"
 needed_background = "#0000FF"
 needed_foreground = "#FFFFFF"
+
+[logger]
+# Send QSOs with spotted activators to a logger (RUMlogNG, or anything else
+# that reads N1MM's UDP format), with the park added. Other QSOs are not sent.
+# Leave address unset to turn this off. A broadcast address works too.
+# address = "10.0.1.4"
+port = 5555
+# A spot still counts this many seconds after it disappeared from the feed,
+# e.g. because the activator posted QRT right after your QSO.
+grace = 1800

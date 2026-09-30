@@ -23,10 +23,18 @@ BANDS = (
 
 
 @dataclass(frozen=True)
+class Park:
+    reference: str                 # e.g. "US-0001"
+    location: str = ""             # e.g. "US-ME", or "US-ME,US-NH" across a state line
+    name: str = ""                 # e.g. "Acadia National Park"
+
+
+@dataclass(frozen=True)
 class Spot:
     call: str                      # as spotted, e.g. "W1AW/P"
     reference: str | None          # park, e.g. "US-0001"; None for extra calls
     bands: frozenset[str] = field(default_factory=frozenset)  # empty = unknown
+    parks: tuple[Park, ...] = ()   # every park spotted for this call (two-fers)
 
 
 def band_for_khz(khz: float | None) -> str | None:

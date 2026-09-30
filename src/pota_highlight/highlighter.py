@@ -9,6 +9,7 @@ from dataclasses import dataclass, field
 from .config import Config
 from .matching import band_for_khz, base_call, find_matches
 from .parks import HuntedParks
+from .qsolog import QsoLogger
 from .spots import SpotBoard
 from .wsjtx import (
     QCOLOR,
@@ -17,6 +18,7 @@ from .wsjtx import (
     HeartBeatPacket,
     HighlightCallsignPacket,
     InvalidPacket,
+    LoggedADIFPacket,
     PacketReader,
     StatusPacket,
     UdpEndpoint,
@@ -47,10 +49,12 @@ def _qcolor(rgb):
 
 
 class Highlighter:
-    def __init__(self, config: Config, board: SpotBoard, parks: HuntedParks):
+    def __init__(self, config: Config, board: SpotBoard, parks: HuntedParks,
+                 qso_logger: QsoLogger | None = None):
         self.config = config
         self.board = board
         self.parks = parks
+        self.qso_logger = qso_logger
         self.colors = {
             SPOTTED: (_qcolor(config.spotted_background), _qcolor(config.spotted_foreground)),
             NEEDED: (_qcolor(config.needed_background), _qcolor(config.needed_foreground)),
@@ -124,6 +128,8 @@ class Highlighter:
             self._on_status(client, packet)
         elif isinstance(packet, DecodePacket):
             self._on_decode(client, packet)
+        elif isinstance(packet, LoggedADIFPacket) and self.qso_logger:
+            self.qso_logger.log_adif(packet.adif_text)
 
     def _on_status(self, client: Client, packet: StatusPacket) -> None:
         band = band_for_khz(packet.dial_frequency / 1000) if packet.dial_frequency else None

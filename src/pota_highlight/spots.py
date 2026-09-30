@@ -11,7 +11,7 @@ from collections.abc import Callable, Iterable, Mapping
 
 from . import __version__
 from .config import Config
-from .matching import Spot, band_for_khz, base_call
+from .matching import Park, Spot, band_for_khz, base_call
 
 log = logging.getLogger(__name__)
 
@@ -46,34 +46,65 @@ def parse_spots(raw: Iterable, include_modes: frozenset[str] = frozenset(),
             continue
 
         reference = str(item.get("reference") or "").strip().upper() or None
+        parks = (Park(reference,
+                      str(item.get("locationDesc") or "").strip().upper(),
+                      str(item.get("name") or "").strip()),) if reference else ()
         band = band_for_khz(_to_float(item.get("frequency")))
         bands = frozenset({band}) if band else frozenset()
         key = base_call(call)
         previous = result.get(key)
         if previous is not None:
-            # same activator spotted on several bands: keep the first park
+            # same activator spotted several times: highlight by the first park,
+            # but keep every park for logging (a two-fer is one spot per park)
             reference = previous.reference or reference
             bands |= previous.bands
-        result[key] = Spot(call, reference, bands)
+            known = {p.reference for p in previous.parks}
+            parks = previous.parks + tuple(p for p in parks if p.reference not in known)
+        result[key] = Spot(call, reference, bands, parks)
     return result
 
 
 class SpotBoard:
-    """Thread-safe holder for the current spots, plus the always-highlighted calls."""
+    """Thread-safe holder for the current spots, plus the always-highlighted calls.
 
-    def __init__(self, extra_calls: Iterable[str] = ()):
+    Spots that went away are remembered for `grace` seconds, for logging: an
+    activator often posts QRT right after the last QSO.
+    """
+
+    def __init__(self, extra_calls: Iterable[str] = (), grace: float = 0,
+                 clock: Callable[[], float] = time.monotonic):
         self._lock = threading.Lock()
         self._extras = {base_call(c): Spot(c.upper(), None) for c in extra_calls}
         self._spots: Mapping[str, Spot] = dict(self._extras)
         self._generation = 0
+        self._grace = grace
+        self._clock = clock
+        self._recent: dict[str, tuple[Spot, float]] = {}   # base call -> (spot, last seen)
 
     def replace(self, spots: Mapping[str, Spot]) -> None:
         merged = dict(spots)
         for key, spot in self._extras.items():
             merged.setdefault(key, spot)   # a real spot (with a park) wins
+        now = self._clock()
         with self._lock:
             self._spots = merged
             self._generation += 1
+            for key, spot in spots.items():
+                self._recent[key] = (spot, now)
+            for key in [k for k, (_, seen) in self._recent.items() if now - seen > self._grace]:
+                del self._recent[key]
+
+    def lookup(self, call: str) -> Spot | None:
+        """The current spot for call, or one that went away less than `grace` ago."""
+        key = base_call(call)
+        with self._lock:
+            spot = self._spots.get(key)
+            if spot is not None and spot.parks:
+                return spot
+            recent = self._recent.get(key)
+        if recent is not None and self._clock() - recent[1] <= self._grace:
+            return recent[0]
+        return spot
 
     def snapshot(self) -> tuple[int, Mapping[str, Spot]]:
         """(generation, spots). The mapping is never mutated after publication."""

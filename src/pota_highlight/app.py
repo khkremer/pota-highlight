@@ -9,6 +9,7 @@ import time
 from .config import Config
 from .highlighter import Highlighter
 from .parks import HuntedParks
+from .qsolog import QsoLogger
 from .spots import SpotBoard, SpotPoller
 
 log = logging.getLogger(__name__)
@@ -51,11 +52,16 @@ def run(config: Config) -> int:
     Exiting on failure is deliberate: systemd restarts the service.
     """
     stop = threading.Event()
-    board = SpotBoard(config.extra_calls)
+    board = SpotBoard(config.extra_calls, config.logger_grace)
     parks = HuntedParks(config.hunted_parks_file)
     parks.refresh()
     poller = SpotPoller(config, board)
-    highlighter = Highlighter(config, board, parks)
+    qso_logger = None
+    if config.logger_address:
+        qso_logger = QsoLogger(config, board)
+        log.info("sending QSOs with activators to %s:%d",
+                 config.logger_address, config.logger_port)
+    highlighter = Highlighter(config, board, parks, qso_logger)
 
     workers = [
         # a poll cycle can take the interval plus a timed-out request (and DNS)
@@ -86,4 +92,6 @@ def run(config: Config) -> int:
 
     for worker in workers:
         worker.thread.join(timeout=10)
+    if qso_logger:
+        qso_logger.close()
     return exit_code

@@ -5,6 +5,7 @@ from .packets import (
     HeartBeatPacket,
     HighlightCallsignPacket,
     InvalidPacket,
+    LoggedADIFPacket,
     PacketReader,
     PacketWriter,
     StatusPacket,
