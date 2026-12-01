@@ -182,5 +182,45 @@ class HighlighterTest(unittest.TestCase):
         self.assertEqual(self.logged, [adif])
 
 
+class SameIdOnTwoHostsTest(unittest.TestCase):
+    """Two machines running WSJT-X under the same id are kept apart."""
+
+    def setUp(self):
+        self.dir = tempfile.TemporaryDirectory()
+        parks_file = Path(self.dir.name) / "parks.json"
+        parks_file.write_text("[]")
+        board = SpotBoard()
+        board.replace({
+            "K1A": Spot("K1A", "US-0001", frozenset({"20m"})),
+            "K3C": Spot("K3C", "US-0003", frozenset({"40m"})),
+        })
+        self.highlighter = Highlighter(Config(), board, HuntedParks(parks_file))
+        self.sent = []
+        self.highlighter.endpoint = types.SimpleNamespace(
+            send=lambda addr, data: self.sent.append((addr, parse_reply(data)[2:3])))
+
+    def tearDown(self):
+        self.dir.cleanup()
+
+    def test_highlights_go_to_the_right_host(self):
+        mac, pluto = ("10.0.1.4", 50001), ("10.0.1.5", 50002)
+        self.highlighter.handle(status_packet(14_074_000), mac)
+        self.highlighter.handle(status_packet(7_074_000), pluto)
+        self.highlighter.handle(decode_packet("CQ POTA K1A FN42"), mac)
+        self.highlighter.handle(decode_packet("CQ POTA K3C EM10"), pluto)
+        self.assertEqual(self.sent, [(mac, ("K1A",)), (pluto, ("K3C",))])
+
+        # a band change on one host does not clear the other's highlights
+        self.sent.clear()
+        self.highlighter.handle(status_packet(10_136_000), pluto)
+        self.assertEqual(self.sent, [(pluto, ("K3C",))])
+
+        # a restart on a new port is still the same instance
+        self.sent.clear()
+        self.highlighter.handle(status_packet(14_074_000), ("10.0.1.4", 50003))
+        self.assertEqual(self.sent, [])
+        self.assertEqual(len(self.highlighter.clients), 2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -36,7 +36,12 @@ NEEDED = "needed"     # ... at a park not hunted yet
 
 @dataclass
 class Client:
-    """One WSJT-X instance, identified by its id."""
+    """One WSJT-X instance, identified by its id and the host it runs on.
+
+    Two machines may run WSJT-X under the same id (the default "WSJT-X", or the
+    same --rig-name), so the id alone is not enough. The port is left out of the
+    key: it changes whenever WSJT-X restarts.
+    """
     wsjtx_id: str
     addr: tuple[str, int]
     band: str | None = None
@@ -59,7 +64,7 @@ class Highlighter:
             SPOTTED: (_qcolor(config.spotted_background), _qcolor(config.spotted_foreground)),
             NEEDED: (_qcolor(config.needed_background), _qcolor(config.needed_foreground)),
         }
-        self.clients: dict[str, Client] = {}
+        self.clients: dict[tuple[str, str], Client] = {}   # (id, host) -> Client
         self.endpoint: UdpEndpoint | None = None
         self.ready = threading.Event()   # set once listening (used by tests)
         self._generation = None
@@ -110,14 +115,15 @@ class Highlighter:
             return
         log.debug("%s", packet)
 
+        key = (wsjtx_id, addr[0])
         if isinstance(packet, ClosePacket):
-            if self.clients.pop(wsjtx_id, None):
-                log.info("WSJT-X instance %r closed", wsjtx_id)
+            if self.clients.pop(key, None):
+                log.info("WSJT-X instance %r at %s closed", wsjtx_id, addr[0])
             return
 
-        client = self.clients.get(wsjtx_id)
+        client = self.clients.get(key)
         if client is None:
-            client = self.clients[wsjtx_id] = Client(wsjtx_id, addr)
+            client = self.clients[key] = Client(wsjtx_id, addr)
             log.info("WSJT-X instance %r at %s:%d", wsjtx_id, *addr)
         client.addr = addr
 
@@ -135,7 +141,7 @@ class Highlighter:
         band = band_for_khz(packet.dial_frequency / 1000) if packet.dial_frequency else None
         if band == client.band:
             return
-        log.info("%r is on %s", client.wsjtx_id, band or f"{packet.dial_frequency} Hz")
+        log.info("%r at %s is on %s", client.wsjtx_id, client.addr[0], band or f"{packet.dial_frequency} Hz")
         client.band = band
         if self.config.match_band:
             # highlights from the old band may not apply; decodes will re-add them

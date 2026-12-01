@@ -23,6 +23,10 @@ needs are vendored in `src/pota_highlight/wsjtx/` (MIT license).
 - Linux with systemd, Python 3.11+ and `python3-venv` (`sudo apt install python3-venv`)
 - WSJT-X: *Settings > Reporting > UDP Server* set to the address/port in the
   config (default multicast `224.0.0.1:2237`), with *Accept UDP requests* enabled
+- WSJT-X can run on other machines on the LAN too; highlights go back to
+  whichever host sent the decode. With multicast, tick the LAN interface (not
+  just loopback) under *Outgoing interfaces*. Instances are told apart by id and
+  host, so two machines may both use the same `--rig-name`.
 
 ## Install / upgrade
 
