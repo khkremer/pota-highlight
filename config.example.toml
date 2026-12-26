@@ -23,7 +23,8 @@ skip_qrt = true
 # Only highlight an activator when WSJT-X is on the band they were spotted on.
 match_band = true
 # Always highlighted (red). Default is ["POTA"], which catches "CQ POTA ...".
-extra_calls = ["POTA", "W2SUZ"]
+extra_calls = ["POTA"]
+# Add calls to watch for, e.g. extra_calls = ["POTA", "N0CALL"].
 
 [parks]
 # JSON list of park references already hunted, e.g. ["US-0001", "CA-0109"].
@@ -40,7 +41,7 @@ needed_foreground = "#FFFFFF"
 # Send QSOs with spotted activators to a logger (RUMlogNG, or anything else
 # that reads N1MM's UDP format), with the park added. Other QSOs are not sent.
 # Leave address unset to turn this off. A broadcast address works too.
-# address = "10.0.1.4"
+# address = "192.168.1.10"
 port = 5555
 # A spot still counts this many seconds after it disappeared from the feed,
 # e.g. because the activator posted QRT right after your QSO.

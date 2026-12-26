@@ -4,8 +4,8 @@
 Run it on the machine pota-highlight runs on, to check that RUMlogNG accepts
 contacts from there. Standard library only, so no virtualenv is needed:
 
-    python3 tools/rumlog_test.py                 # to 10.0.1.4:5555
-    python3 tools/rumlog_test.py --host 10.0.1.4 --port 5555 --call N0CALL
+    python3 tools/rumlog_test.py --host 192.168.1.10        # to port 5555
+    python3 tools/rumlog_test.py --host 192.168.1.10 --port 5555 --call N0CALL
     python3 tools/rumlog_test.py --dry-run       # print the datagram, send nothing
 
 UDP has no acknowledgement: "sent" only means it left this machine. Check
@@ -23,11 +23,13 @@ def adif_field(name, value):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    p.add_argument("--host", default="10.0.1.4", help="RUMlogNG address (default %(default)s)")
+    p.add_argument("--host", help="RUMlogNG address (required unless --dry-run)")
     p.add_argument("--port", type=int, default=5555, help="RUMlogNG N1MM port (default %(default)s)")
     p.add_argument("--call", default="N0CALL", help="callsign of the test QSO (default %(default)s)")
     p.add_argument("--dry-run", action="store_true", help="print the datagram instead of sending it")
     args = p.parse_args()
+    if not args.host and not args.dry_run:
+        p.error("--host is required (the address of the machine running RUMlogNG)")
 
     now = datetime.now(timezone.utc)
     fields = {

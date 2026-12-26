@@ -108,7 +108,7 @@ Everything WSJT-X put in the record (grid, reports, FT4 submode, ...) is kept.
   still brings it in, without the park.
 
 `tools/rumlog_test.py` sends one test QSO, to check that the logger accepts
-contacts from this machine: `python3 tools/rumlog_test.py --host 10.0.1.4`.
+contacts from this machine: `python3 tools/rumlog_test.py --host 192.168.1.10` (the logger's address).
 
 ## Command line
 

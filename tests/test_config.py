@@ -21,7 +21,7 @@ class ConfigTest(unittest.TestCase):
 
     def test_example_config_is_valid(self):
         config = load_config(ROOT / "config.example.toml")
-        self.assertEqual(config.extra_calls, frozenset({"POTA", "W2SUZ"}))
+        self.assertEqual(config.extra_calls, frozenset({"POTA"}))
         self.assertEqual(config.spotted_background, (255, 0, 0))
         self.assertEqual(config.hunted_parks_file, Path.home() / "tmp" / "myHuntedParks.json")
         self.assertIsNone(config.logger_address)
