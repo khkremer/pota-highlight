@@ -60,9 +60,29 @@ idle process. A bad config (exit code 2) is not retried; fix it and restart.
 
 ### Hunted parks
 
-`~/tmp/myHuntedParks.json` is a JSON list of park references already worked,
-as written by `POTA_UploadHuntedParks.py`. It is reloaded automatically when it
+To tell new parks (blue) from ones you have already worked (red), you
+provide a JSON list of the park references you have hunted:
+
+```json
+["US-0001", "US-1642", "CA-0109"]
+```
+
+The path is `[parks] hunted_file` in the config (default
+`~/tmp/myHuntedParks.json`). The file is reloaded automatically when it
 changes; no restart needed. Without it, everything is highlighted red.
+
+To create it, sign in at [pota.app](https://pota.app), open your hunted-parks
+statistics and download them as CSV (a file named `hunter_parks….csv`). Then
+take the `Reference` column into a JSON list:
+
+```sh
+python3 -c 'import csv, json, sys; json.dump([r["Reference"] for r in csv.DictReader(open(sys.argv[1])) if r.get("Reference")], sys.stdout)' \
+    ~/Downloads/hunter_parks.csv > ~/tmp/myHuntedParks.json
+```
+
+Download and convert it again now and then, so new parks you hunt turn red.
+If you download it on another computer, copy the JSON file to the machine
+running pota-highlight (for example with `scp`).
 
 ### Logging POTA QSOs
 
