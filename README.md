@@ -71,9 +71,10 @@ The path is `[parks] hunted_file` in the config (default
 `~/tmp/myHuntedParks.json`). The file is reloaded automatically when it
 changes; no restart needed. Without it, everything is highlighted red.
 
-To create it, sign in at [pota.app](https://pota.app), open your hunted-parks
-statistics and download them as CSV (a file named `hunter_parks….csv`). Then
-take the `Reference` column into a JSON list:
+To create it, sign in at [pota.app](https://pota.app), click your call sign
+in the upper right corner, choose *My Stats*, and use *Export CSV (My Hunted
+Parks)*. This downloads a file named `hunter_parks….csv`. Then take its
+`Reference` column into a JSON list:
 
 ```sh
 python3 -c 'import csv, json, sys; json.dump([r["Reference"] for r in csv.DictReader(open(sys.argv[1])) if r.get("Reference")], sys.stdout)' \
