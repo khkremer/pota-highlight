@@ -6,8 +6,8 @@ the logger (RUMlogNG, or anything else that reads N1MM's UDP format). Other
 QSOs are left alone; they reach the log by the usual ADIF import, which skips
 the ones already sent from here.
 
-The park fields follow pota-connector's convention, so a QSO logged from
-WSJT-X looks the same as one logged from the POTA web page.
+The park fields are the ones a QSO logged from the POTA web page gets, so a QSO
+logged from WSJT-X looks the same.
 """
 from __future__ import annotations
 
@@ -52,7 +52,7 @@ class QsoLogger:
         self.address = (config.logger_address, config.logger_port)
         self.board = board
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        # a broadcast address works too, as pota-connector uses
+        # so a broadcast address works too
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
 
     def log_adif(self, adif_text: str) -> None:

@@ -31,7 +31,7 @@ needs are vendored in `src/pota_highlight/wsjtx/` (MIT license).
 ## Install / upgrade
 
 ```sh
-git clone <this repo> ~/pota-highlight
+git clone https://github.com/khkremer/pota-highlight.git ~/pota-highlight
 ~/pota-highlight/deploy/install.sh
 ```
 
@@ -39,8 +39,7 @@ The script:
 
 1. creates a virtualenv in `~/.local/share/pota-highlight/venv` and installs the app
 2. copies `config.example.toml` to `~/.config/pota-highlight/config.toml` (only if missing) and validates it
-3. stops the old `py-wsjtx` screen session, if one is running
-4. installs and starts the `pota-highlight` systemd service (asks for sudo)
+3. installs and starts the `pota-highlight` systemd service (asks for sudo)
 
 To upgrade, `git pull` and run `deploy/install.sh` again. `deploy/uninstall.sh`
 removes the service and the virtualenv but keeps the config.
@@ -91,7 +90,8 @@ With `[logger] address` set, every QSO WSJT-X logs with a spotted activator is
 sent to that logger in N1MM's UDP format (RUMlogNG reads it; so do several
 others), with the park added: `SIG=POTA`, `SIG_INFO` and `QTH` set to the
 park, `STATE` from the park's location, and `[POTA US-0001 US-ME Park name]`
-in front of the comment. This is the same convention pota-connector uses.
+in front of the comment, the same fields a QSO logged from the POTA web page
+gets.
 Everything WSJT-X put in the record (grid, reports, FT4 submode, ...) is kept.
 
 - It works whether WSJT-X logs automatically or you confirm the Log QSO dialog.
@@ -132,3 +132,8 @@ python3 -m venv .venv && .venv/bin/pip install -e .
 
 The tests need no network. `tests/test_highlighter.py` runs the listener
 against a fake WSJT-X on loopback.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The vendored py-wsjtx code in
+`src/pota_highlight/wsjtx/` is MIT-licensed by Brian Moran; see its own `LICENSE`.

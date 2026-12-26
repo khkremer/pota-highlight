@@ -35,12 +35,6 @@ if [ ! -f "$CONFIG" ]; then
 fi
 "$EXEC" --config "$CONFIG" --check
 
-# the old screen-based setup would receive the same packets and double-highlight
-if command -v screen >/dev/null && screen -ls 2>/dev/null | grep -q '\.py-wsjtx[[:space:]]'; then
-    echo "==> Stopping old 'py-wsjtx' screen session"
-    screen -S py-wsjtx -X quit || true
-fi
-
 echo "==> Installing $UNIT"
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
@@ -55,9 +49,5 @@ sudo systemctl restart "$SERVICE"
 sleep 2
 systemctl --no-pager status "$SERVICE" | head -n 5 || true
 
-if crontab -l 2>/dev/null | grep -q start_py_wsjtx; then
-    echo
-    echo "NOTE: your crontab still runs start_py_wsjtx.sh; remove it with 'crontab -e'."
-fi
 echo
 echo "Logs: journalctl -u $SERVICE -f"
